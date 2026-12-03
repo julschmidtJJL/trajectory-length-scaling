@@ -6,6 +6,9 @@ weight scaling and the paper's. The finding and the numbers are in `README.md`; 
 
 ## Set up and check
 
+To verify the study end to end, follow `skills/verify-study/SKILL.md`.
+
+
 ```bash
 python3.11 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python -m pytest          # ~1 min; includes a re-run of draw 1 against the committed rows

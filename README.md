@@ -86,6 +86,26 @@ and tanh panels, which `Htanh.m` does not affect, two printed values lie outside
 - Nothing about the paper's other results, or about trained networks.
 - The heuristic is a heuristic: its assumptions are checked after the fact on 5 draws, not proved.
 
+## Check it yourself with an agent
+
+Paste this into Claude Code. It works the same in Codex or Cursor.
+
+```
+Check the trajectory-length study for me. Clone
+https://github.com/julschmidtJJL/trajectory-length-scaling, then read
+skills/verify-study/SKILL.md in it and follow it step by step. Be sceptical:
+re-run, compare every headline number with the file it comes from, and report
+anything that does not match. Never overwrite results/, stay inside the
+repository and do not change any global agent configuration.
+```
+
+The agent installs the dependencies into `.venv/`, runs the tests and the
+headline re-run (about 5 minutes on a laptop), checks the 12.9×, 0.80× and 0.78
+against the result files, checks the `Htanh.m` claim if MATLAB or Octave is
+installed, and reports a table of claim, source, its value and whether they
+agree. [`skills/verify-study/SKILL.md`](skills/verify-study/SKILL.md) is the
+whole procedure, if you would rather do it by hand.
+
 ## Reproduce
 
 Python 3.11:
@@ -126,6 +146,7 @@ results/            settled/, width/, prediction/, fig2/  (committed outputs of 
 matlab/             htanh_check.m
 note/               note.tex, note.pdf, figures
 tests/              pytest
+skills/verify-study/ the procedure the agent prompt above follows
 ```
 
 ## References
