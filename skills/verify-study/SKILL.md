@@ -47,3 +47,7 @@ and report what you saw, including anything that does not match.
 A short table: claim · source file · your value · agrees (yes/no/not run).
 Then the Python version, the CPU, the test result, and any mismatch with the
 size of the difference. End with one sentence: what you could not check.
+
+Format it so it can be pasted into a GitHub issue with the "Verification report"
+template (`.github/ISSUE_TEMPLATE/verification-report.md`), and offer the user
+to open one. Do not open an issue yourself unless the user asks.

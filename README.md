@@ -106,6 +106,22 @@ installed, and reports a table of claim, source, its value and whether they
 agree. [`skills/verify-study/SKILL.md`](skills/verify-study/SKILL.md) is the
 whole procedure, if you would rather do it by hand.
 
+## Help me check it
+
+I would like this checked by someone other than me. Three checks help most:
+
+- **The headline on your machine.** Run the quick start above and post its table
+  as an issue ("Verification report"), with your OS, CPU and Python version. A
+  different CPU or BLAS build is exactly what the tolerances below are meant to
+  cover, so reports from other hardware are the most useful.
+- **`Htanh.m` on another MATLAB or Octave version.** Run
+  [`matlab/htanh_check.m`](matlab/htanh_check.m) and post what it prints.
+- **A flaw in the argument.** If the heuristic in [`note/note.pdf`](note/note.pdf)
+  or a comparison in `scripts/` is wrong, an issue saying where is the best
+  outcome this repository can have.
+
+Reports that find nothing wrong count too: please post them.
+
 ## Reproduce
 
 Python 3.11:
