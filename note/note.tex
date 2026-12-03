@@ -1,0 +1,199 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{V}}
+\newcommand{\T}{\mathcal{T}}
+\newtheorem{proposition}{Proposition}
+\setlength{\parskip}{0.5ex plus 0.3ex}
+\renewcommand{\thefigure}{\arabic{figure}}
+\setcounter{figure}{-1}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.15}
+
+\begin{document}
+
+\begin{center}
+{\large\bfseries What trajectory length measures in randomly initialised,\\ periodically driven ODE networks}\\[4pt]
+Julius Schmidt \quad$\cdot$\quad December 2026
+\end{center}
+
+\subsection*{In brief}
+
+Take a system of ordinary differential equations on $\mathbb{R}^k$ with randomly drawn coefficients, and drive it
+with an input that goes round a circle once every $2\pi$ units of time. After a transient, its state traces a closed
+curve in $\mathbb{R}^k$. Raghu et al.\ [R] proposed the \emph{length} of this curve as a measure of how complicated a
+response such a system can produce. Systems of this kind are called recurrent neural networks. Their coefficients
+are later fitted to data, but here they are left random, so the comparison is about the equations alone. Hasani
+et al.\ [H] used the length to argue that the ``liquid time-constant'' (LTC) network responds in a more complex way
+than the ``continuous-time recurrent'' network (CT-RNN).
+
+We repeated this comparison, giving both systems the same random coefficients (one \emph{draw}). It needs a rule
+for how the variance of the coefficients depends on~$k$, and there are two: the computer code released with [H]
+keeps each standard deviation fixed, while the paper's text makes the variance proportional to $1/k$. With
+$k=100$, over 20 draws, LTC's curve is about \textbf{13 times} as long as CT-RNN's under the code's rule,
+and about \textbf{0.8 times} as long under the paper's (Figure~0). So the comparison reports how the coefficients
+were scaled, not which system is more complex. The reason is elementary: LTC multiplies its driving terms by sums of $k$
+random coefficients, which are of order $\sqrt{k}$ under the first rule and of order one under the second
+(Section~3). That length depends on the scale of the coefficients is known for static networks [HJR] and is
+visible in the bound of [H]. The lengths printed in [H, Fig.~2] are those of the code's rule, run without the clip
+the paper names (Section~1).
+
+\begin{figure}[b]
+\centering
+\includegraphics{fig_trajectories.pdf}
+\caption{One draw, $k=100$: the CT-RNN curve (grey) and the LTC curve (black) over three periods of the input
+after the transient, each projected onto its own first two principal components (Section~2). Within a panel both
+curves share axes and scale. Left: scaling (C) of the released implementation; right: scaling (P) stated in the
+paper, applied to the same draw. The draw (number~1 of 20) was fixed in advance. Its length ratio LTC/CT-RNN is
+$14.9$ under (C) and $0.88$ under (P); over the 20 draws the geometric mean is $12.9$ (range $9.9$--$15.4$) and
+$0.80$ (range $0.60$--$1.18$). The orientation of each curve is arbitrary.}
+\end{figure}
+
+\section*{1. Setting}
+
+Let $f(z)=\max(-1,\min(1,z))$, applied componentwise. For $i=1,\dots,k$ let
+\[
+v_i(t)=a_i\sin t+b_i\cos t+\beta_i,\qquad h_i(y)=\textstyle\sum_{j}W_{ij}y_j+\beta_i',\qquad
+c_i=\textstyle\sum_{j}A_{ji},\qquad c_i'=\textstyle\sum_{j}A'_{ji}.
+\]
+So $v_i$ is the input seen by coordinate $i$, $h_i$ the feedback it receives from the other coordinates, and
+$c_i,c_i'$ are column sums of two random $k\times k$ matrices $A,A'$. The three systems, each started at $y(0)=0$,
+are
+\begin{align*}
+\text{(Neural-ODE)}\quad &\dot y_i=f(v_i(t)),\\
+\text{(CT-RNN)}\quad &\dot y_i=-y_i/\tau_i+f(v_i(t)),\\
+\text{(LTC)}\quad &\dot y_i=-\gamma_i\,y_i+c_i\,f(v_i(t))+c_i'\,f(h_i(y)),\qquad
+\gamma_i=1/\tau_i+|f(v_i(t))|+|f(h_i(y))|.
+\end{align*}
+As in the implementation, Neural-ODE (shown for completeness) and CT-RNN are uncoupled: each coordinate sees only
+the input. Only LTC couples its coordinates, through $h_i$.
+
+\emph{Remark (form of LTC).} The paper writes LTC with a single nonlinearity $F(y,u)$,
+$\dot y=-[1/\tau+F(y,u)]\,y+F(y,u)\,A$ [H, Eq.~1]. The released implementation, which we follow, splits $F$ into an
+input term $f(v_i)$ and a feedback term $f(h_i)$, each with its own matrix (called ``reversal potentials''), and
+those matrices enter only through their column sums $c_i,c_i'$.
+
+\emph{Remark (the activation).} We use the clip $f$, the activation the paper names. The released file
+\texttt{Htanh.m} tests \texttt{if x>=1} on a whole vector. In MATLAB that holds only if every entry satisfies it, so the
+released code runs the identity instead (in MATLAB, \texttt{Htanh([0.5; 2; -3])} returns its argument unchanged). We therefore also ran an unclipped variant of the released apparatus under (C) at $k=100$: medians over 20 draws
+of 104/69/21\,000 (Neural-ODE/CT-RNN/LTC), and 107/70/16\,000 over 9 draws of the released code itself, run in
+MATLAB. [H, Fig.~2] prints 105/84--88/17\,000--18\,000 for its ``Hard tanh'' panels; the clipped systems of this
+note give 40/26/357. The ratio LTC/CT-RNN is about 14 clipped and 200--300 unclipped. Section~3 is about the
+clipped systems.
+
+\emph{Coefficients.} All coefficients are independent, with
+\[
+\beta_i,\ \beta'_i,\ \xi_i\sim N(0,1),\qquad \tau_i=|\xi_i|,\qquad a_i,\ b_i,\ W_{ij},\ A_{ij},\ A'_{ij}\sim N(0,s^2),
+\]
+where $s$ follows one of two scalings:
+\begin{itemize}
+\item[(C)] $s=\sigma=2$ for all $k$: a fixed per-entry standard deviation, as in the released implementation;
+\item[(P)] $s^2=\sigma_w^2/k$ with $\sigma_w^2=2$: variance proportional to $1/k$, as stated in the paper
+[H,~Section~5.1].
+\end{itemize}
+The lengths printed in [H, Fig.~2] agree with (C) and not with (P), but only when the activation is not clipped
+(Remark on the activation, above). The three systems share each draw, and (P)
+rescales the same draw by $\sigma_w/(\sigma\sqrt{k})$.
+
+\section*{2. The quantity}
+
+Solutions are sampled at $t_n=2\pi n/99$. Let $\T=\{t_n\in[4\pi,10\pi]\}$: $M=298$ samples, covering three periods
+after a two-period transient. (Section~3 repeats the main comparison with a twenty-period transient.) The curve lives in $\mathbb{R}^k$; to measure it we look at it in the plane in which it
+varies most, namely the plane through its mean spanned by the two leading eigenvectors of its sample covariance
+(its first two \emph{principal components}). Precisely: let $y_n=y(t_n)$ have mean $\bar y$ and covariance
+$Q=M^{-1}\sum_n(y_n-\bar y)(y_n-\bar y)^{\top}$, with eigenvalues $\mu_1\ge\mu_2\ge\dots$ and orthonormal
+eigenvectors $e_1,e_2,\dots$, and project to
+$p_n=\bigl(e_1\cdot(y_n-\bar y),\ e_2\cdot(y_n-\bar y)\bigr)\in\mathbb{R}^2$. The \emph{length} and the
+\emph{radius} of the curve are
+\[
+L=\sum_{n=1}^{M-1}\lVert p_{n+1}-p_n\rVert,\qquad
+\rho=\Bigl(\frac1M\sum_{n=1}^{M}\lVert p_n\rVert^2\Bigr)^{1/2}=(\mu_1+\mu_2)^{1/2}.
+\]
+On each draw let $R_L=L^{\rm LTC}/L^{\rm CT}$ and $R_\rho=\rho^{\rm LTC}/\rho^{\rm CT}$ (CT stands for CT-RNN).
+
+We report both ratios. The heuristic of Section~3 is for $R_\rho$; at every $k$ and under both scalings below,
+the geometric means of $R_L$ and $R_\rho$ differ by at most 5.3\%.
+
+\section*{3. The result}
+
+\begin{proposition}[heuristic]
+Under assumption \textup{(F)} below, and under \textup{(C)} also \textup{(S)}, $R_\rho(k)\approx s\sqrt{k}\,K$, where $K$ depends only
+on the law of one coordinate's coefficients. Under \textup{(C)}, $K\approx0.48$ for all $k$, so
+$R_\rho\approx0.48\,\sigma\sqrt{k}$ grows like $\sqrt{k}$. Under \textup{(P)}, $s\sqrt{k}=\sigma_w$ and
+$R_\rho\approx0.78$ for all $k$.
+\end{proposition}
+
+\emph{In words.} The factor $\sqrt{k}$ comes from adding up $k$ random numbers. LTC's drive is multiplied by $c_i$
+and $c_i'$, each a sum of $k$ independent coefficients of standard deviation $s$, so each has standard deviation
+$s\sqrt{k}$. Under (C) that is $2\sqrt{k}$, which grows with $k$; under (P) it is $\sigma_w=\sqrt2$ whatever $k$ is.
+CT-RNN has no such sum, so its size does not carry the factor. Everything else in the ratio is a constant~$K$.
+
+\medskip\noindent\emph{Heuristic proof.} Write $\Var(x)$ for the variance of $x(t_n)$ over $t_n\in\T$, and $\E$ for
+the expectation over the coefficients.
+\begin{enumerate}
+\item \emph{Reduce the ratio of radii to one coordinate.} By definition $\rho^2=\nu\sum_i\Var(y_i)$, with $\nu$ the
+fraction of the total variance that lies in the first two principal components. Taking
+$\nu^{\rm LTC}\approx\nu^{\rm CT}$ and averaging over the exchangeable coordinates,
+$R_\rho^2\approx\E\Var(y_i^{\rm LTC})/\E\Var(y_i^{\rm CT})$. Here $y_i^{\rm CT}$ depends only on
+$(a_i,b_i,\beta_i,\tau_i)$.
+\item \emph{Freeze the feedback, which makes LTC linear in $c_i,c_i'$.} Assume
+\textbf{(F)}, a \emph{frozen recurrent drive}: $f(h_i(y(t)))=r_i$ is constant on $\T$. Then
+$y_i=c_i\varphi_i+c_i'\psi_i$, where $\dot\varphi=-\gamma_i\varphi+f(v_i)$ and $\dot\psi=-\gamma_i\psi+r_i$ are
+scalar equations whose solutions depend only on $(a_i,b_i,\beta_i,\tau_i,r_i)$.
+\item \emph{Factor out the column sums.} In mean field ($h_i$ sees $c_i,c_i'$ only through the other coordinates),
+$r_i$ is independent of $c_i,c_i'$, and these are independent and centred with variance $ks^2$. Hence
+$\E\Var(y_i^{\rm LTC})=ks^2\,(\E\Var\varphi_i+\E\Var\psi_i)$, and step~1 gives $R_\rho\approx s\sqrt{k}\,K$ with
+$K^2=(\E\Var\varphi_i+\E\Var\psi_i)/\E\Var y_i^{\rm CT}$.
+\item \emph{Show that $K$ does not depend on $k$ under (C).} Under (C), $h_i$ has spread of order $\sigma^2k\gg1$.
+Assume also \textbf{(S)}, \emph{saturation}: $|h_i|>1$, so $r_i=\pm1$. Then nothing in $K$ depends on $k$.
+\item \emph{Show that $K$ is nearly constant under (P).} Under (P), $ks^2=\sigma_w^2$, so the $\sqrt{k}$ is gone. The
+input coefficients $a_i,b_i$ have size $k^{-1/2}$, so $\Var\varphi_i$ and $\Var y_i^{\rm CT}$ both scale roughly like
+$1/k$, and their ratio $K$ stays nearly constant.
+\item \emph{Evaluate $K$.} Without (S), $r_i=f(\bar h_i)$, where $\bar h_i$, the time-mean of $h_i$, is Gaussian with
+a variance fixed self-consistently by the size of the $y_j$. $K$ is then evaluated by Monte Carlo over the scalar
+equations of step~2. Nothing is fitted.~$\square$
+\end{enumerate}
+
+\emph{Which assumption holds where} (checked after the fact on simulated LTC solutions, $k=100$, 5 draws). Under (C),
+(S) holds: $|h_i|>1$ for 99\% of the pairs (coordinate, sample). But (F) fails: 98\% of the coordinates change the
+sign of $h_i$ on $\T$, which adds variance and should make the prediction too low. Under (P) it is the reverse.
+(S) fails (43\% saturated), and (F) holds approximately: $h_i$ has temporal standard deviation $0.074$ (predicted
+$0.074$) against a spread of $1.25$ of its time-means across coordinates (predicted $1.24$), and 4\% of the
+coordinates change sign. The argument also drops the linear response of the unsaturated coordinates to that small
+fluctuation of $h_i$, which under (P) is about half the size of the input term; it too should bias the prediction
+low.
+
+\begin{figure}[t]
+\begin{minipage}[c]{0.6\textwidth}\includegraphics{fig_ratio.pdf}\end{minipage}\hfill
+\begin{minipage}[c]{0.37\textwidth}\small\raggedright
+\textbf{Figure 1.} $R_L$ (filled) and $R_\rho$ (open, shifted right) against $k$: geometric means over 20 draws,
+95\% bootstrap intervals (10\,000 resamples of the draws). Circles: scaling (C); squares: (P). Dashed: the
+heuristic prediction for $R_\rho$. \emph{Numerics} (all results): adaptive Runge--Kutta (4,5), tolerances
+$10^{-6}$ relative, $10^{-8}$ absolute; the input is linearly interpolated between the $t_n$.
+\end{minipage}
+\end{figure}
+
+\emph{Comparison with the simulations (Figure~1).} Under (P) the argument predicts $0.78$ at $k=100$; we observe
+$R_\rho=0.80$ $[0.74,0.87]$, and predicted/observed lies in $[0.86,1.04]$ at all six values of $k$. The least-squares
+slope of $\log R_\rho$ on $\log k$ is $0.06$ $[0.02,0.11]$ (predicted $0.005$); this small positive slope is not
+explained. Under (C) the slope is $0.57$ $[0.53,0.60]$ (predicted $0.50$), and predicted/observed is $0.70$--$0.93$,
+too low, as expected from the failure of (F). On identical draws at $k=100$, $R_L=12.9$ under (C) and $0.80$ under
+(P): the length ratio reports the scaling, not which system is more complex.
+
+\emph{A longer transient.} The window $\T$ starts after two periods. Repeating the comparison at $k=100$ on the
+same 20 draws with 23 periods, of which the first 20 are dropped, gives $R_L=12.9$ (range 9.9--15.4) under (C) and
+$0.80$ (range 0.60--1.18) under (P): the ratio does not depend on the transient.
+
+\medskip
+{\small\noindent\textbf{References.}
+[H]~R.~Hasani, M.~Lechner, A.~Amini, D.~Rus, R.~Grosu. Liquid time-constant networks. \emph{AAAI} 2021;
+arXiv:2006.04439.
+[HJR]~B.~Hanin, R.~Jeong, D.~Rolnick. Deep ReLU networks preserve expected length. arXiv:2102.10492, 2021.
+[R]~M.~Raghu, B.~Poole, J.~Kleinberg, S.~Ganguli, J.~Sohl-Dickstein. On the expressive power of deep neural
+networks. \emph{ICML} 2017, PMLR 70; arXiv:1606.05336.\par}
+
+\end{document}
